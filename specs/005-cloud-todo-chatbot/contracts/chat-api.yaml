@@ -1,0 +1,330 @@
+openapi: 3.0.3
+info:
+  title: Chat API - Advanced Cloud Todo Chatbot
+  description: |
+    Natural language chat interface for task management.
+    Supports creating, updating, deleting, and searching tasks via conversational commands.
+  version: 1.0.0
+  contact:
+    name: Phase V Development Team
+
+servers:
+  - url: http://localhost:8000
+    description: Local development
+  - url: https://api.todo-chatbot.example.com
+    description: Production
+
+security:
+  - BearerAuth: []
+
+paths:
+  /api/chat:
+    post:
+      summary: Process chat message
+      description: |
+        Process natural language chat message and invoke appropriate MCP tools.
+        Returns conversational response and tool invocation results.
+      operationId: processChat
+      tags:
+        - Chat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+            examples:
+              createTask:
+                summary: Create task
+                value:
+                  message: "Create a task to buy groceries due tomorrow at 5pm with high priority"
+                  conversationId: null
+              listTasks:
+                summary: List tasks
+                value:
+                  message: "Show my tasks"
+                  conversationId: "550e8400-e29b-41d4-a716-446655440000"
+              updateTask:
+                summary: Update task
+                value:
+                  message: "Change task 'buy groceries' to medium priority"
+                  conversationId: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Chat message processed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+              examples:
+                taskCreated:
+                  summary: Task created
+                  value:
+                    response: "I've created a high priority task 'buy groceries' due tomorrow at 5pm."
+                    toolInvoked: "create_task"
+                    toolResult:
+                      status: "accepted"
+                      eventId: "123e4567-e89b-12d3-a456-426614174000"
+                    conversationId: "550e8400-e29b-41d4-a716-446655440000"
+                    needsClarification: false
+                clarificationNeeded:
+                  summary: Clarification needed
+                  value:
+                    response: "What would you like to name this task?"
+                    toolInvoked: null
+                    toolResult: null
+                    conversationId: "550e8400-e29b-41d4-a716-446655440000"
+                    needsClarification: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/chat/conversations:
+    get:
+      summary: List user conversations
+      description: Get list of all conversations for authenticated user
+      operationId: listConversations
+      tags:
+        - Chat
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+            maximum: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Conversations retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversations:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Conversation'
+                  total:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/chat/conversations/{conversationId}:
+    get:
+      summary: Get conversation history
+      description: Get all messages in a conversation
+      operationId: getConversation
+      tags:
+        - Chat
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Conversation retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /health:
+    get:
+      summary: Health check
+      description: Check service health status
+      operationId: healthCheck
+      tags:
+        - Health
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "healthy"
+                  timestamp:
+                    type: string
+                    format: date-time
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token from authentication service
+
+  schemas:
+    ChatRequest:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: User's natural language message
+          example: "Create a task to buy groceries due tomorrow at 5pm"
+        conversationId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Conversation ID for multi-turn conversations (null for new conversation)
+
+    ChatResponse:
+      type: object
+      required:
+        - response
+        - conversationId
+        - needsClarification
+      properties:
+        response:
+          type: string
+          description: Conversational response to user
+          example: "I've created a high priority task 'buy groceries' due tomorrow at 5pm."
+        toolInvoked:
+          type: string
+          nullable: true
+          description: Name of MCP tool that was invoked
+          example: "create_task"
+        toolResult:
+          type: object
+          nullable: true
+          description: Result from tool invocation
+          properties:
+            status:
+              type: string
+              enum: [accepted, success, error]
+            eventId:
+              type: string
+              format: uuid
+            message:
+              type: string
+        conversationId:
+          type: string
+          format: uuid
+          description: Conversation ID for this exchange
+        needsClarification:
+          type: boolean
+          description: Whether the system needs clarification from user
+
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        lastMessageAt:
+          type: string
+          format: date-time
+
+    ConversationDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          nullable: true
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+        createdAt:
+          type: string
+          format: date-time
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum: [user, assistant, system]
+        content:
+          type: string
+        toolInvoked:
+          type: string
+          nullable: true
+        timestamp:
+          type: string
+          format: date-time
+
+    Error:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          description: Error code
+        message:
+          type: string
+          description: Human-readable error message
+        details:
+          type: object
+          nullable: true
+          description: Additional error details
+
+  responses:
+    Unauthorized:
+      description: Authentication required or invalid token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "UNAUTHORIZED"
+            message: "Valid JWT token required"
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "NOT_FOUND"
+            message: "Conversation not found"
+
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "INTERNAL_ERROR"
+            message: "An unexpected error occurred"

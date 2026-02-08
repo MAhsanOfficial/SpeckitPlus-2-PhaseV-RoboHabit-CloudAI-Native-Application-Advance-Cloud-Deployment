@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: phase-v-test
+  labels:
+    app: phase-v-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: phase-v-test
+  template:
+    metadata:
+      labels:
+        app: phase-v-test
+      annotations:
+        dapr.io/enabled: "true"
+        dapr.io/app-id: "phase-v-test"
+        dapr.io/app-port: "8080"
+    spec:
+      containers:
+      - name: test-app
+        image: nginx:alpine
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 100m
+            memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: phase-v-test
+spec:
+  selector:
+    app: phase-v-test
+  ports:
+  - port: 80
+    targetPort: 80
+  type: ClusterIP

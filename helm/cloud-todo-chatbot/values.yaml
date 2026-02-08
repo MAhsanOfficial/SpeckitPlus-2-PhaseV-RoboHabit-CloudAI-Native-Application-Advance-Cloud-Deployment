@@ -1,0 +1,155 @@
+# Default values for cloud-todo-chatbot (Minikube)
+
+global:
+  environment: development
+  imageRegistry: ghcr.io
+  imagePullPolicy: IfNotPresent
+
+# Chat API Service
+chatApi:
+  enabled: true
+  name: chat-api
+  replicaCount: 1
+  image:
+    repository: chat-api
+    tag: latest
+  service:
+    type: ClusterIP
+    port: 8000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  env:
+    - name: ENVIRONMENT
+      value: "development"
+    - name: DEBUG
+      value: "true"
+    - name: LOG_LEVEL
+      value: "INFO"
+  dapr:
+    enabled: true
+    appId: chat-api
+    appPort: 8000
+    httpPort: 3500
+    grpcPort: 50001
+
+# Notification Service
+notificationService:
+  enabled: true
+  name: notification-service
+  replicaCount: 1
+  image:
+    repository: notification-service
+    tag: latest
+  service:
+    type: ClusterIP
+    port: 8001
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+  dapr:
+    enabled: true
+    appId: notification-service
+    appPort: 8001
+    httpPort: 3501
+    grpcPort: 50002
+
+# Recurring Task Service
+recurringTaskService:
+  enabled: true
+  name: recurring-task-service
+  replicaCount: 1
+  image:
+    repository: recurring-task-service
+    tag: latest
+  service:
+    type: ClusterIP
+    port: 8002
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+  dapr:
+    enabled: true
+    appId: recurring-task-service
+    appPort: 8002
+    httpPort: 3502
+    grpcPort: 50003
+
+# Audit Log Service
+auditLogService:
+  enabled: true
+  name: audit-log-service
+  replicaCount: 1
+  image:
+    repository: audit-log-service
+    tag: latest
+  service:
+    type: ClusterIP
+    port: 8003
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+  dapr:
+    enabled: true
+    appId: audit-log-service
+    appPort: 8003
+    httpPort: 3503
+    grpcPort: 50004
+
+# Ingress
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  hosts:
+    - host: chat-api.local
+      paths:
+        - path: /
+          pathType: Prefix
+          service: chat-api
+  tls: []
+
+# Autoscaling
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80
+
+# Monitoring
+monitoring:
+  enabled: true
+  prometheus:
+    enabled: true
+  grafana:
+    enabled: true
+
+# Tracing
+tracing:
+  enabled: true
+  samplingRate: "1"
+  zipkinEndpoint: "http://zipkin:9411/api/v2/spans"
+  zipkinPort: "9411"
+
+# Metrics
+metrics:
+  enabled: true
+  port: 9090

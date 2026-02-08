@@ -1,0 +1,40 @@
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: redpanda-pubsub
+  namespace: default
+spec:
+  type: pubsub.kafka
+  version: v1
+  metadata:
+  - name: brokers
+    value: "seed-xxxxx.cloud.redpanda.com:9092"  # Replace xxxxx with your actual cluster ID
+  - name: authType
+    value: "sasl_scram_sha256"
+  - name: saslUsername
+    secretKeyRef:
+      name: redpanda-credentials
+      key: username
+  - name: saslPassword
+    secretKeyRef:
+      name: redpanda-credentials
+      key: password
+  - name: enableTLS
+    value: "true"
+  - name: compressionType
+    value: "snappy"
+  - name: acks
+    value: "all"
+  - name: consumerGroup
+    value: "{appId}"
+  - name: enableIdempotence
+    value: "true"
+  - name: initialOffset
+    value: "newest"
+  - name: maxMessageBytes
+    value: "1048576"
+scopes:
+  - chat-api
+  - notification-service
+  - recurring-task-service
+  - audit-log-service

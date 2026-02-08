@@ -1,0 +1,350 @@
+# Task Events Schema
+# Event schemas for task-related domain events
+
+topic: task-events
+description: All task lifecycle events (create, update, delete, complete)
+partition_key: userId
+retention: 7 days
+
+events:
+  - event_type: task.created
+    version: "1.0"
+    description: Published when a new task is created
+    schema:
+      type: object
+      required:
+        - eventId
+        - eventType
+        - eventVersion
+        - timestamp
+        - source
+        - userId
+        - data
+        - metadata
+      properties:
+        eventId:
+          type: string
+          format: uuid
+          description: Unique event identifier (idempotency key)
+        eventType:
+          type: string
+          const: task.created
+        eventVersion:
+          type: string
+          const: "1.0"
+        timestamp:
+          type: string
+          format: date-time
+          description: When the event occurred (ISO 8601 UTC)
+        source:
+          type: string
+          description: Service that published the event
+          example: chat-api-service
+        userId:
+          type: string
+          format: uuid
+          description: User who created the task
+        data:
+          type: object
+          required:
+            - taskId
+            - title
+            - priority
+          properties:
+            taskId:
+              type: string
+              format: uuid
+            title:
+              type: string
+              maxLength: 200
+            description:
+              type: string
+              maxLength: 2000
+            priority:
+              type: string
+              enum: [low, medium, high]
+            dueDate:
+              type: string
+              format: date-time
+            tags:
+              type: array
+              items:
+                type: string
+            recurrencePattern:
+              type: string
+        metadata:
+          type: object
+          required:
+            - correlationId
+            - causationId
+          properties:
+            correlationId:
+              type: string
+              format: uuid
+            causationId:
+              type: string
+              format: uuid
+
+    example:
+      eventId: "123e4567-e89b-12d3-a456-426614174000"
+      eventType: "task.created"
+      eventVersion: "1.0"
+      timestamp: "2026-02-02T10:30:00Z"
+      source: "chat-api-service"
+      userId: "550e8400-e29b-41d4-a716-446655440000"
+      data:
+        taskId: "789e0123-e89b-12d3-a456-426614174000"
+        title: "Buy groceries"
+        description: "Milk, eggs, bread"
+        priority: "high"
+        dueDate: "2026-02-03T17:00:00Z"
+        tags: ["shopping", "urgent"]
+      metadata:
+        correlationId: "abc12345-e89b-12d3-a456-426614174000"
+        causationId: "def67890-e89b-12d3-a456-426614174000"
+
+  - event_type: task.updated
+    version: "1.0"
+    description: Published when a task is updated
+    schema:
+      type: object
+      required:
+        - eventId
+        - eventType
+        - eventVersion
+        - timestamp
+        - source
+        - userId
+        - data
+        - metadata
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: task.updated
+        eventVersion:
+          type: string
+          const: "1.0"
+        timestamp:
+          type: string
+          format: date-time
+        source:
+          type: string
+        userId:
+          type: string
+          format: uuid
+        data:
+          type: object
+          required:
+            - taskId
+            - changedFields
+          properties:
+            taskId:
+              type: string
+              format: uuid
+            changedFields:
+              type: array
+              items:
+                type: string
+              description: List of fields that were changed
+            oldValues:
+              type: object
+              description: Previous values of changed fields
+            newValues:
+              type: object
+              description: New values of changed fields
+        metadata:
+          type: object
+          required:
+            - correlationId
+            - causationId
+          properties:
+            correlationId:
+              type: string
+              format: uuid
+            causationId:
+              type: string
+              format: uuid
+
+    example:
+      eventId: "234e5678-e89b-12d3-a456-426614174000"
+      eventType: "task.updated"
+      eventVersion: "1.0"
+      timestamp: "2026-02-02T11:00:00Z"
+      source: "chat-api-service"
+      userId: "550e8400-e29b-41d4-a716-446655440000"
+      data:
+        taskId: "789e0123-e89b-12d3-a456-426614174000"
+        changedFields: ["priority", "dueDate"]
+        oldValues:
+          priority: "medium"
+          dueDate: "2026-02-05T17:00:00Z"
+        newValues:
+          priority: "high"
+          dueDate: "2026-02-03T17:00:00Z"
+      metadata:
+        correlationId: "abc12345-e89b-12d3-a456-426614174000"
+        causationId: "ghi12345-e89b-12d3-a456-426614174000"
+
+  - event_type: task.completed
+    version: "1.0"
+    description: Published when a task is marked as completed
+    schema:
+      type: object
+      required:
+        - eventId
+        - eventType
+        - eventVersion
+        - timestamp
+        - source
+        - userId
+        - data
+        - metadata
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: task.completed
+        eventVersion:
+          type: string
+          const: "1.0"
+        timestamp:
+          type: string
+          format: date-time
+        source:
+          type: string
+        userId:
+          type: string
+          format: uuid
+        data:
+          type: object
+          required:
+            - taskId
+            - completedAt
+          properties:
+            taskId:
+              type: string
+              format: uuid
+            completedAt:
+              type: string
+              format: date-time
+        metadata:
+          type: object
+          required:
+            - correlationId
+            - causationId
+          properties:
+            correlationId:
+              type: string
+              format: uuid
+            causationId:
+              type: string
+              format: uuid
+
+    example:
+      eventId: "345e6789-e89b-12d3-a456-426614174000"
+      eventType: "task.completed"
+      eventVersion: "1.0"
+      timestamp: "2026-02-02T12:00:00Z"
+      source: "chat-api-service"
+      userId: "550e8400-e29b-41d4-a716-446655440000"
+      data:
+        taskId: "789e0123-e89b-12d3-a456-426614174000"
+        completedAt: "2026-02-02T12:00:00Z"
+      metadata:
+        correlationId: "abc12345-e89b-12d3-a456-426614174000"
+        causationId: "jkl12345-e89b-12d3-a456-426614174000"
+
+  - event_type: task.deleted
+    version: "1.0"
+    description: Published when a task is deleted
+    schema:
+      type: object
+      required:
+        - eventId
+        - eventType
+        - eventVersion
+        - timestamp
+        - source
+        - userId
+        - data
+        - metadata
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: task.deleted
+        eventVersion:
+          type: string
+          const: "1.0"
+        timestamp:
+          type: string
+          format: date-time
+        source:
+          type: string
+        userId:
+          type: string
+          format: uuid
+        data:
+          type: object
+          required:
+            - taskId
+          properties:
+            taskId:
+              type: string
+              format: uuid
+        metadata:
+          type: object
+          required:
+            - correlationId
+            - causationId
+          properties:
+            correlationId:
+              type: string
+              format: uuid
+            causationId:
+              type: string
+              format: uuid
+
+    example:
+      eventId: "456e7890-e89b-12d3-a456-426614174000"
+      eventType: "task.deleted"
+      eventVersion: "1.0"
+      timestamp: "2026-02-02T13:00:00Z"
+      source: "chat-api-service"
+      userId: "550e8400-e29b-41d4-a716-446655440000"
+      data:
+        taskId: "789e0123-e89b-12d3-a456-426614174000"
+      metadata:
+        correlationId: "abc12345-e89b-12d3-a456-426614174000"
+        causationId: "mno12345-e89b-12d3-a456-426614174000"
+
+# Consumer Guidelines
+consumers:
+  - service: notification-service
+    subscriptions:
+      - task.created  # Schedule reminders for tasks with due dates
+      - task.updated  # Update reminders if due date changes
+      - task.completed  # Cancel reminders for completed tasks
+      - task.deleted  # Cancel reminders for deleted tasks
+    consumer_group: notification-service-group
+
+  - service: audit-log-service
+    subscriptions:
+      - task.created
+      - task.updated
+      - task.completed
+      - task.deleted
+    consumer_group: audit-log-service-group
+
+# Ordering Guarantees
+ordering:
+  partition_key: userId
+  guarantee: Events for the same user are processed in order
+  note: Events for different users may be processed out of order

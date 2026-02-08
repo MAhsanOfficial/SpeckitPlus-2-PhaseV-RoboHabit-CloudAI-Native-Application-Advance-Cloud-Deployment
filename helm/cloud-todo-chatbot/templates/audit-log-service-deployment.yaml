@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audit-log-service
+  labels:
+    app: audit-log-service
+spec:
+  replicas: {{ .Values.auditLogService.replicas }}
+  selector:
+    matchLabels:
+      app: audit-log-service
+  template:
+    metadata:
+      labels:
+        app: audit-log-service
+      annotations:
+        dapr.io/enabled: "true"
+        dapr.io/app-id: "audit-log-service"
+        dapr.io/app-port: "8003"
+        dapr.io/log-level: "info"
+    spec:
+      containers:
+      - name: audit-log-service
+        image: {{ .Values.auditLogService.image.repository }}:{{ .Values.auditLogService.image.tag }}
+        imagePullPolicy: {{ .Values.auditLogService.image.pullPolicy }}
+        ports:
+        - containerPort: 8003
+          name: http
+        env:
+        - name: ENVIRONMENT
+          value: {{ .Values.environment }}
+        - name: SERVICE_NAME
+          value: "audit-log-service"
+        - name: SERVICE_VERSION
+          value: {{ .Values.auditLogService.image.tag }}
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: database-url
+        resources:
+          requests:
+            memory: {{ .Values.auditLogService.resources.requests.memory }}
+            cpu: {{ .Values.auditLogService.resources.requests.cpu }}
+          limits:
+            memory: {{ .Values.auditLogService.resources.limits.memory }}
+            cpu: {{ .Values.auditLogService.resources.limits.cpu }}
+        livenessProbe:
+          httpGet:
+            path: /health/live
+            port: 8003
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health/ready
+            port: 8003
+          initialDelaySeconds: 10
+          periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: audit-log-service
+  labels:
+    app: audit-log-service
+spec:
+  selector:
+    app: audit-log-service
+  ports:
+  - port: 8003
+    targetPort: 8003
+    name: http
+  type: ClusterIP

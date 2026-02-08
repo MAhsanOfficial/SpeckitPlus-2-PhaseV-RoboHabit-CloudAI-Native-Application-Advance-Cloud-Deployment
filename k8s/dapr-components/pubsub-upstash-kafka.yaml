@@ -1,0 +1,34 @@
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: upstash-kafka-pubsub
+  namespace: default
+spec:
+  type: pubsub.kafka
+  version: v1
+  metadata:
+  - name: brokers
+    value: "xxx.upstash.io:9092"  # YOUR UPSTASH ENDPOINT
+  - name: authType
+    value: "sasl_scram_sha256"
+  - name: saslUsername
+    secretKeyRef:
+      name: upstash-credentials
+      key: username
+  - name: saslPassword
+    secretKeyRef:
+      name: upstash-credentials
+      key: password
+  - name: enableTLS
+    value: "true"
+  - name: consumerGroup
+    value: "{appId}"
+  - name: enableIdempotence
+    value: "true"
+  - name: initialOffset
+    value: "newest"
+scopes:
+  - chat-api
+  - notification-service
+  - recurring-task-service
+  - audit-log-service

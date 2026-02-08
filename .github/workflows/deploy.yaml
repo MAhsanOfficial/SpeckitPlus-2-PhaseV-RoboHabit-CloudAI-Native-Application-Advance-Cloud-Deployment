@@ -1,0 +1,60 @@
+name: Deploy to Kubernetes
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'helm/cloud-todo-chatbot/**'
+      - 'services/**'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Helm
+      uses: azure/setup-helm@v3
+      with:
+        version: '3.12.0'
+    
+    - name: Set up kubectl
+      uses: azure/setup-kubectl@v3
+    
+    - name: Configure kubectl
+      run: |
+        mkdir -p $HOME/.kube
+        echo "${{ secrets.KUBECONFIG }}" > $HOME/.kube/config
+    
+    - name: Lint Helm chart
+      run: |
+        helm lint helm/cloud-todo-chatbot
+    
+    - name: Deploy to Kubernetes
+      run: |
+        helm upgrade --install cloud-todo-chatbot \
+          helm/cloud-todo-chatbot \
+          --namespace default \
+          --create-namespace \
+          --set chatApi.image.tag=${{ github.sha }} \
+          --set notificationService.image.tag=${{ github.sha }} \
+          --set recurringTaskService.image.tag=${{ github.sha }} \
+          --set auditLogService.image.tag=${{ github.sha }} \
+          --wait \
+          --timeout 5m
+    
+    - name: Verify deployment
+      run: |
+        kubectl rollout status deployment/chat-api
+        kubectl rollout status deployment/notification-service
+        kubectl rollout status deployment/recurring-task-service
+        kubectl rollout status deployment/audit-log-service
+    
+    - name: Run smoke tests
+      run: |
+        kubectl port-forward svc/chat-api 8000:8000 &
+        sleep 5
+        curl -f http://localhost:8000/health/live || exit 1
+        curl -f http://localhost:8000/health/ready || exit 1

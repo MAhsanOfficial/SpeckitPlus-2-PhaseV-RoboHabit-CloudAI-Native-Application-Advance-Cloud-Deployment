@@ -1,0 +1,17 @@
+apiVersion: v2
+name: cloud-todo-chatbot
+description: Cloud-native todo chatbot with event-driven microservices
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - todo
+  - chatbot
+  - microservices
+  - event-driven
+  - dapr
+  - kafka
+maintainers:
+  - name: GIAIC Hackathon Team
+    email: team@example.com
+dependencies: []

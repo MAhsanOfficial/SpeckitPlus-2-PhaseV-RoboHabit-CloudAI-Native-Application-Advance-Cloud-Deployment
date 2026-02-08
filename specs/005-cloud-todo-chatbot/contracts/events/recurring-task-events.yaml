@@ -1,0 +1,194 @@
+# Recurring Task Events Schema
+# Event schemas for recurring task instance creation
+
+topic: recurring-task-events
+description: Recurring task instance creation events
+partition_key: userId
+retention: 7 days
+
+events:
+  - event_type: recurring.instance.created
+    version: "1.0"
+    description: Published when a recurring task service creates a new task instance
+    schema:
+      type: object
+      required:
+        - eventId
+        - eventType
+        - eventVersion
+        - timestamp
+        - source
+        - userId
+        - data
+        - metadata
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: recurring.instance.created
+        eventVersion:
+          type: string
+          const: "1.0"
+        timestamp:
+          type: string
+          format: date-time
+        source:
+          type: string
+          example: recurring-task-service
+        userId:
+          type: string
+          format: uuid
+        data:
+          type: object
+          required:
+            - taskId
+            - recurringTaskId
+            - title
+            - nextExecutionTime
+          properties:
+            taskId:
+              type: string
+              format: uuid
+              description: ID of the newly created task instance
+            recurringTaskId:
+              type: string
+              format: uuid
+              description: ID of the recurring task template
+            title:
+              type: string
+            description:
+              type: string
+            priority:
+              type: string
+              enum: [low, medium, high]
+            dueDate:
+              type: string
+              format: date-time
+            tags:
+              type: array
+              items:
+                type: string
+            nextExecutionTime:
+              type: string
+              format: date-time
+              description: When the next instance will be created
+        metadata:
+          type: object
+          required:
+            - correlationId
+            - causationId
+          properties:
+            correlationId:
+              type: string
+              format: uuid
+            causationId:
+              type: string
+              format: uuid
+
+    example:
+      eventId: "901e2345-e89b-12d3-a456-426614174000"
+      eventType: "recurring.instance.created"
+      eventVersion: "1.0"
+      timestamp: "2026-02-03T09:00:00Z"
+      source: "recurring-task-service"
+      userId: "550e8400-e29b-41d4-a716-446655440000"
+      data:
+        taskId: "012e3456-e89b-12d3-a456-426614174000"
+        recurringTaskId: "123e4567-e89b-12d3-a456-426614174000"
+        title: "Water plants"
+        description: "Water all indoor plants"
+        priority: "medium"
+        dueDate: "2026-02-03T18:00:00Z"
+        tags: ["home", "plants"]
+        nextExecutionTime: "2026-02-10T09:00:00Z"
+      metadata:
+        correlationId: "pqr12345-e89b-12d3-a456-426614174000"
+        causationId: "stu67890-e89b-12d3-a456-426614174000"
+
+  - event_type: recurring.task.stopped
+    version: "1.0"
+    description: Published when a recurring task is stopped/deactivated
+    schema:
+      type: object
+      required:
+        - eventId
+        - eventType
+        - eventVersion
+        - timestamp
+        - source
+        - userId
+        - data
+        - metadata
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: recurring.task.stopped
+        eventVersion:
+          type: string
+          const: "1.0"
+        timestamp:
+          type: string
+          format: date-time
+        source:
+          type: string
+        userId:
+          type: string
+          format: uuid
+        data:
+          type: object
+          required:
+            - recurringTaskId
+          properties:
+            recurringTaskId:
+              type: string
+              format: uuid
+            reason:
+              type: string
+              enum: [user_requested, error, expired]
+        metadata:
+          type: object
+          required:
+            - correlationId
+            - causationId
+          properties:
+            correlationId:
+              type: string
+              format: uuid
+            causationId:
+              type: string
+              format: uuid
+
+    example:
+      eventId: "234e5678-e89b-12d3-a456-426614174000"
+      eventType: "recurring.task.stopped"
+      eventVersion: "1.0"
+      timestamp: "2026-02-05T10:00:00Z"
+      source: "recurring-task-service"
+      userId: "550e8400-e29b-41d4-a716-446655440000"
+      data:
+        recurringTaskId: "123e4567-e89b-12d3-a456-426614174000"
+        reason: "user_requested"
+      metadata:
+        correlationId: "vwx12345-e89b-12d3-a456-426614174000"
+        causationId: "yza67890-e89b-12d3-a456-426614174000"
+
+consumers:
+  - service: notification-service
+    subscriptions:
+      - recurring.instance.created  # Schedule reminders for new instances
+    consumer_group: notification-service-group
+
+  - service: audit-log-service
+    subscriptions:
+      - recurring.instance.created
+      - recurring.task.stopped
+    consumer_group: audit-log-service-group
+
+ordering:
+  partition_key: userId
+  guarantee: Events for the same user are processed in order

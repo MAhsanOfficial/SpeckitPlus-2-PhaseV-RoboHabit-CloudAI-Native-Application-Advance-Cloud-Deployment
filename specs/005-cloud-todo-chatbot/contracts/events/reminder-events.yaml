@@ -1,0 +1,269 @@
+# Reminder Events Schema
+# Event schemas for reminder and notification events
+
+topic: reminder-events
+description: Reminder scheduling and notification events
+partition_key: userId
+retention: 7 days
+
+events:
+  - event_type: reminder.scheduled
+    version: "1.0"
+    description: Published when a reminder is scheduled for a task
+    schema:
+      type: object
+      required:
+        - eventId
+        - eventType
+        - eventVersion
+        - timestamp
+        - source
+        - userId
+        - data
+        - metadata
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: reminder.scheduled
+        eventVersion:
+          type: string
+          const: "1.0"
+        timestamp:
+          type: string
+          format: date-time
+        source:
+          type: string
+          example: notification-service
+        userId:
+          type: string
+          format: uuid
+        data:
+          type: object
+          required:
+            - reminderId
+            - taskId
+            - reminderTime
+            - reminderType
+          properties:
+            reminderId:
+              type: string
+              format: uuid
+            taskId:
+              type: string
+              format: uuid
+            reminderTime:
+              type: string
+              format: date-time
+            reminderType:
+              type: string
+              enum: [due_date, overdue, custom]
+            notificationChannel:
+              type: string
+              enum: [push, email, sms]
+              default: push
+        metadata:
+          type: object
+          required:
+            - correlationId
+            - causationId
+          properties:
+            correlationId:
+              type: string
+              format: uuid
+            causationId:
+              type: string
+              format: uuid
+
+    example:
+      eventId: "567e8901-e89b-12d3-a456-426614174000"
+      eventType: "reminder.scheduled"
+      eventVersion: "1.0"
+      timestamp: "2026-02-02T10:30:00Z"
+      source: "notification-service"
+      userId: "550e8400-e29b-41d4-a716-446655440000"
+      data:
+        reminderId: "678e9012-e89b-12d3-a456-426614174000"
+        taskId: "789e0123-e89b-12d3-a456-426614174000"
+        reminderTime: "2026-02-03T16:00:00Z"
+        reminderType: "due_date"
+        notificationChannel: "push"
+      metadata:
+        correlationId: "abc12345-e89b-12d3-a456-426614174000"
+        causationId: "123e4567-e89b-12d3-a456-426614174000"
+
+  - event_type: reminder.sent
+    version: "1.0"
+    description: Published when a reminder notification is sent
+    schema:
+      type: object
+      required:
+        - eventId
+        - eventType
+        - eventVersion
+        - timestamp
+        - source
+        - userId
+        - data
+        - metadata
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: reminder.sent
+        eventVersion:
+          type: string
+          const: "1.0"
+        timestamp:
+          type: string
+          format: date-time
+        source:
+          type: string
+        userId:
+          type: string
+          format: uuid
+        data:
+          type: object
+          required:
+            - reminderId
+            - taskId
+            - sentAt
+            - channel
+          properties:
+            reminderId:
+              type: string
+              format: uuid
+            taskId:
+              type: string
+              format: uuid
+            sentAt:
+              type: string
+              format: date-time
+            channel:
+              type: string
+              enum: [push, email, sms]
+            success:
+              type: boolean
+            errorMessage:
+              type: string
+        metadata:
+          type: object
+          required:
+            - correlationId
+            - causationId
+          properties:
+            correlationId:
+              type: string
+              format: uuid
+            causationId:
+              type: string
+              format: uuid
+
+    example:
+      eventId: "789e0123-e89b-12d3-a456-426614174000"
+      eventType: "reminder.sent"
+      eventVersion: "1.0"
+      timestamp: "2026-02-03T16:00:00Z"
+      source: "notification-service"
+      userId: "550e8400-e29b-41d4-a716-446655440000"
+      data:
+        reminderId: "678e9012-e89b-12d3-a456-426614174000"
+        taskId: "789e0123-e89b-12d3-a456-426614174000"
+        sentAt: "2026-02-03T16:00:00Z"
+        channel: "push"
+        success: true
+      metadata:
+        correlationId: "abc12345-e89b-12d3-a456-426614174000"
+        causationId: "567e8901-e89b-12d3-a456-426614174000"
+
+  - event_type: reminder.cancelled
+    version: "1.0"
+    description: Published when a reminder is cancelled (task completed or deleted)
+    schema:
+      type: object
+      required:
+        - eventId
+        - eventType
+        - eventVersion
+        - timestamp
+        - source
+        - userId
+        - data
+        - metadata
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: reminder.cancelled
+        eventVersion:
+          type: string
+          const: "1.0"
+        timestamp:
+          type: string
+          format: date-time
+        source:
+          type: string
+        userId:
+          type: string
+          format: uuid
+        data:
+          type: object
+          required:
+            - reminderId
+            - taskId
+            - reason
+          properties:
+            reminderId:
+              type: string
+              format: uuid
+            taskId:
+              type: string
+              format: uuid
+            reason:
+              type: string
+              enum: [task_completed, task_deleted, user_cancelled]
+        metadata:
+          type: object
+          required:
+            - correlationId
+            - causationId
+          properties:
+            correlationId:
+              type: string
+              format: uuid
+            causationId:
+              type: string
+              format: uuid
+
+    example:
+      eventId: "890e1234-e89b-12d3-a456-426614174000"
+      eventType: "reminder.cancelled"
+      eventVersion: "1.0"
+      timestamp: "2026-02-02T12:00:00Z"
+      source: "notification-service"
+      userId: "550e8400-e29b-41d4-a716-446655440000"
+      data:
+        reminderId: "678e9012-e89b-12d3-a456-426614174000"
+        taskId: "789e0123-e89b-12d3-a456-426614174000"
+        reason: "task_completed"
+      metadata:
+        correlationId: "abc12345-e89b-12d3-a456-426614174000"
+        causationId: "345e6789-e89b-12d3-a456-426614174000"
+
+consumers:
+  - service: audit-log-service
+    subscriptions:
+      - reminder.scheduled
+      - reminder.sent
+      - reminder.cancelled
+    consumer_group: audit-log-service-group
+
+ordering:
+  partition_key: userId
+  guarantee: Events for the same user are processed in order

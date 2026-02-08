@@ -1,0 +1,28 @@
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: redpanda-pubsub
+  namespace: default
+spec:
+  type: pubsub.kafka
+  version: v1
+  metadata:
+  - name: brokers
+    value: "redpanda-0.redpanda.default.svc.cluster.local:9092"
+  - name: authType
+    value: "none"
+  - name: consumerGroup
+    value: "{appId}"
+  - name: enableIdempotence
+    value: "true"
+  - name: initialOffset
+    value: "newest"
+  - name: maxMessageBytes
+    value: "1048576"
+  - name: compressionType
+    value: "snappy"
+scopes:
+  - chat-api
+  - notification-service
+  - recurring-task-service
+  - audit-log-service

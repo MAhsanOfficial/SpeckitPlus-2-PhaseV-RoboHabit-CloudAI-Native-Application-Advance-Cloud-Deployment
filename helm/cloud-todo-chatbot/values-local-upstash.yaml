@@ -1,0 +1,122 @@
+# Local deployment with Upstash Redis
+
+global:
+  environment: development
+  imageRegistry: ""
+  imagePullPolicy: Never
+
+# Chat API Service
+chatApi:
+  enabled: true
+  name: chat-api
+  replicaCount: 1
+  image:
+    repository: chat-api
+    tag: latest
+  service:
+    type: ClusterIP
+    port: 8000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  env:
+    - name: ENVIRONMENT
+      value: "development"
+    - name: DEBUG
+      value: "true"
+    - name: LOG_LEVEL
+      value: "INFO"
+  dapr:
+    enabled: true
+    appId: chat-api
+    appPort: 8000
+    httpPort: 3500
+    grpcPort: 50001
+
+# Notification Service
+notificationService:
+  enabled: true
+  name: notification-service
+  replicaCount: 1
+  image:
+    repository: notification-service
+    tag: latest
+  service:
+    type: ClusterIP
+    port: 8001
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  env:
+    - name: ENVIRONMENT
+      value: "development"
+  dapr:
+    enabled: true
+    appId: notification-service
+    appPort: 8001
+    httpPort: 3501
+    grpcPort: 50002
+
+# Recurring Task Service
+recurringTaskService:
+  enabled: true
+  name: recurring-task-service
+  replicaCount: 1
+  image:
+    repository: recurring-task-service
+    tag: latest
+  service:
+    type: ClusterIP
+    port: 8002
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  env:
+    - name: ENVIRONMENT
+      value: "development"
+  dapr:
+    enabled: true
+    appId: recurring-task-service
+    appPort: 8002
+    httpPort: 3502
+    grpcPort: 50003
+
+# Audit Log Service
+auditLogService:
+  enabled: true
+  name: audit-log-service
+  replicaCount: 1
+  image:
+    repository: audit-log-service
+    tag: latest
+  service:
+    type: ClusterIP
+    port: 8003
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  env:
+    - name: ENVIRONMENT
+      value: "development"
+  dapr:
+    enabled: true
+    appId: audit-log-service
+    appPort: 8003
+    httpPort: 3503
+    grpcPort: 50004

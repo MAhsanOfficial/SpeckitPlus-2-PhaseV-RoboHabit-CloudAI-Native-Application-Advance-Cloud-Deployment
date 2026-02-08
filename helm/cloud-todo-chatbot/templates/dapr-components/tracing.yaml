@@ -1,0 +1,34 @@
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: tracing
+  namespace: {{ .Values.namespace | default "default" }}
+spec:
+  type: exporters.zipkin
+  version: v1
+  metadata:
+  - name: enabled
+    value: "{{ .Values.tracing.enabled | default "true" }}"
+  - name: exporterAddress
+    value: "{{ .Values.tracing.zipkinEndpoint | default "http://zipkin:9411/api/v2/spans" }}"
+  - name: exporterPort
+    value: "{{ .Values.tracing.zipkinPort | default "9411" }}"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dapr-config
+  namespace: {{ .Values.namespace | default "default" }}
+data:
+  config.yaml: |
+    apiVersion: dapr.io/v1alpha1
+    kind: Configuration
+    metadata:
+      name: dapr-config
+    spec:
+      tracing:
+        samplingRate: "{{ .Values.tracing.samplingRate | default "1" }}"
+        zipkin:
+          endpointAddress: "{{ .Values.tracing.zipkinEndpoint | default "http://zipkin:9411/api/v2/spans" }}"
+      metric:
+        enabled: {{ .Values.metrics.enabled | default true }}
