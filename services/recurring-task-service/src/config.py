@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     # Dapr Configuration
     dapr_http_port: int = 3502
     dapr_grpc_port: int = 50003
-    dapr_pubsub_name: str = "redpanda-pubsub"
+    dapr_pubsub_name: str = "pubsub"
     dapr_state_store_name: str = "statestore"
     
     # Kafka Topics

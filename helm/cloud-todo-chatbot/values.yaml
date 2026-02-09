@@ -30,6 +30,25 @@ chatApi:
       value: "true"
     - name: LOG_LEVEL
       value: "INFO"
+    - name: DATABASE_URL
+      valueFrom:
+        secretKeyRef:
+          name: app-secrets
+          key: database-url
+    - name: JWT_SECRET_KEY
+      valueFrom:
+        secretKeyRef:
+          name: app-secrets
+          key: jwt-secret
+    - name: ANTHROPIC_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: app-secrets
+          key: anthropic-api-key
+    - name: DAPR_HTTP_PORT
+      value: "3500"
+    - name: DAPR_GRPC_PORT
+      value: "50001"
   dapr:
     enabled: true
     appId: chat-api
@@ -55,6 +74,18 @@ notificationService:
     limits:
       cpu: 200m
       memory: 256Mi
+  env:
+    - name: ENVIRONMENT
+      value: "development"
+    - name: DATABASE_URL
+      valueFrom:
+        secretKeyRef:
+          name: app-secrets
+          key: database-url
+    - name: DAPR_HTTP_PORT
+      value: "3501"
+    - name: DAPR_GRPC_PORT
+      value: "50002"
   dapr:
     enabled: true
     appId: notification-service
@@ -80,6 +111,18 @@ recurringTaskService:
     limits:
       cpu: 200m
       memory: 256Mi
+  env:
+    - name: ENVIRONMENT
+      value: "development"
+    - name: DATABASE_URL
+      valueFrom:
+        secretKeyRef:
+          name: app-secrets
+          key: database-url
+    - name: DAPR_HTTP_PORT
+      value: "3502"
+    - name: DAPR_GRPC_PORT
+      value: "50003"
   dapr:
     enabled: true
     appId: recurring-task-service
@@ -105,6 +148,18 @@ auditLogService:
     limits:
       cpu: 200m
       memory: 256Mi
+  env:
+    - name: ENVIRONMENT
+      value: "development"
+    - name: DATABASE_URL
+      valueFrom:
+        secretKeyRef:
+          name: app-secrets
+          key: database-url
+    - name: DAPR_HTTP_PORT
+      value: "3503"
+    - name: DAPR_GRPC_PORT
+      value: "50004"
   dapr:
     enabled: true
     appId: audit-log-service

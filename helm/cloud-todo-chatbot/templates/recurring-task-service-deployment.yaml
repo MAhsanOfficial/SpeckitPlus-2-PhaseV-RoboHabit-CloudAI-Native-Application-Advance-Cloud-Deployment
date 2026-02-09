@@ -41,7 +41,12 @@ spec:
         env:
         {{- range .Values.recurringTaskService.env }}
         - name: {{ .name }}
+          {{- if .value }}
           value: {{ .value | quote }}
+          {{- else if .valueFrom }}
+          valueFrom:
+            {{- toYaml .valueFrom | nindent 12 }}
+          {{- end }}
         {{- end }}
         livenessProbe:
           httpGet:

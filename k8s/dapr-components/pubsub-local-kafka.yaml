@@ -4,9 +4,19 @@ metadata:
   name: pubsub
   namespace: default
 spec:
-  type: pubsub.in-memory
+  type: pubsub.kafka
   version: v1
-  metadata: []
+  metadata:
+  - name: brokers
+    value: "redpanda:9092"
+  - name: authType
+    value: "none"
+  - name: consumerGroup
+    value: "{appId}"
+  - name: enableIdempotence
+    value: "true"
+  - name: initialOffset
+    value: "newest"
 scopes:
   - chat-api
   - notification-service
